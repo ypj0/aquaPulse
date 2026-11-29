@@ -1,0 +1,14 @@
+[Unit]
+Description=AquaPulse EAI CAN capture and DTU upload
+Wants=mnt-imu\x2ddata.mount
+After=network.target mnt-imu\x2ddata.mount
+
+[Service]
+Type=simple
+ExecStartPre=/bin/sh -c 'if ! ip -br link show can1 | grep -q "UP"; then ip link set can1 type can bitrate 250000 fd off && ip link set can1 up; fi'
+ExecStart=/usr/bin/python3 -u /opt/eai-can-capture/eai_can_capture.py --token-file /opt/eai-can-capture/control.token --directory /mnt/imu-data/pond-captures --media-dtu
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
