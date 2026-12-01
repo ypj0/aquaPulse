@@ -792,38 +792,73 @@ function renderFeedbotMap(){
   if(!preview.bounds)return;
   const {left,top,step}=preview.bounds;
   const screen=point=>[(point.x-left)/step,(top-point.y)/step];
-  const drawPath=(points,color)=>{
+  const drawPath=(points,color,dash=[],width=1)=>{
     if(!points||points.length<2)return;
+    context.save();
+    context.setLineDash(dash);
+    context.lineWidth=width;
     context.beginPath();
     context.moveTo(...screen(points[0]));
     for(const point of points.slice(1))context.lineTo(...screen(point));
     context.strokeStyle=color;
-    context.lineWidth=1.4;
     context.stroke();
+    context.restore();
   };
-  drawPath(status?.plan,'#2563eb');
-  drawPath(status?.local_plan,'#0891b2');
-  drawPath(feedbotPreviewPath,'#c2410c');
+  drawPath(status?.plan,'#2563eb',[5,5],1);
+  drawPath(status?.local_plan,'#0891b2',[3,3],1);
+  drawPath(feedbotPreviewPath,'#c2410c',[4,4],1);
   const drawScan=(points,color)=>{
     if(!points||!points.length)return;
     context.fillStyle=color;
     for(const point of points){
       context.beginPath();
-      context.arc(...screen(point),1,0,Math.PI*2);
+      context.arc(...screen(point),0.8,0,Math.PI*2);
       context.fill();
     }
   };
   drawScan(status?.scan,'#16a34a');
-  const drawPoint=(point,color)=>{
-    if(!point)return;
-    context.beginPath();
-    context.arc(...screen(point),2,0,Math.PI*2);
-    context.fillStyle=color;
-    context.fill();
+  const drawNavpoints=()=>{
+    if(!feedbotWaypoints.length)return;
+    context.fillStyle='#7c3aed';
+    for(const point of feedbotWaypoints){
+      context.beginPath();
+      context.arc(...screen(point),1.6,0,Math.PI*2);
+      context.fill();
+    }
   };
-  drawPoint(status?.pose,'#059669');
+  drawNavpoints();
+  const drawRobot=()=>{
+    const pose=status?.pose;
+    if(!pose)return;
+    const length=0.65,width=0.55;
+    const c=Math.cos(pose.yaw),s=Math.sin(pose.yaw);
+    const corners=[[-length/2,-width/2],[length/2,-width/2],[length/2,width/2],[-length/2,width/2]]
+      .map(([x,y])=>screen({x:pose.x+c*x-s*y,y:pose.y+s*x+c*y}));
+    context.beginPath();
+    context.moveTo(...corners[0]);
+    for(const corner of corners.slice(1))context.lineTo(...corner);
+    context.closePath();
+    context.fillStyle='rgba(37,99,235,.18)';
+    context.fill();
+    context.strokeStyle='#2563eb';
+    context.lineWidth=1;
+    context.stroke();
+    const nose=screen({x:pose.x+c*length/2,y:pose.y+s*length/2});
+    context.beginPath();
+    context.moveTo(...screen(pose));
+    context.lineTo(...nose);
+    context.strokeStyle='#2563eb';
+    context.lineWidth=1;
+    context.stroke();
+  };
+  drawRobot();
   const x=byId('feedbot-x').valueAsNumber,y=byId('feedbot-y').valueAsNumber;
-  if(Number.isFinite(x)&&Number.isFinite(y))drawPoint({x,y},'#dc2626');
+  if(Number.isFinite(x)&&Number.isFinite(y)){
+    context.beginPath();
+    context.arc(...screen({x,y}),1.6,0,Math.PI*2);
+    context.fillStyle='#dc2626';
+    context.fill();
+  }
 }
 function setFeedbotCoordinates(point){
   byId('feedbot-x').value=point.x.toFixed(3);

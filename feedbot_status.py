@@ -27,7 +27,7 @@ NAVIGATION_STATES = (
 CHANNEL_STATES = (
     "received", "event", "stale", "waiting", "unavailable", "disconnected", "warning", "error",
 )
-MAP_SIDE = 256
+MAP_SIDE = 512
 MAP_INTERVAL = 60
 LOCAL_RESPONSE_LIMIT = 8 * 1024 * 1024
 INGRESS_PATH = "/feedbot/report"
