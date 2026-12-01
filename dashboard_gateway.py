@@ -16,6 +16,8 @@ import time
 from urllib.parse import urlsplit
 
 from dashboard_media import Media
+from feedbot_control import CONTROL_PATH, PULL_PATH, RESULT_PATH, FeedbotControl, validate_command
+from feedbot_status import FeedbotStatus, INGRESS_PATH, STATE_PATH
 
 GET_PATHS = {
     "/", "/state", "/batches",
@@ -109,6 +111,21 @@ class Gateway(BaseHTTPRequestHandler):
             self.reply(308, "请通过 HTTPS 访问", ("Location", "https://" + host + "/"))
             return
         path = urlsplit(self.path).path
+        if self.command == "POST" and path == INGRESS_PATH:
+            if self.server.feedbot is None:
+                return self.reply(503, "Feedbot 上报未配置")
+            return self.server.feedbot.receive(self)
+        if (self.command, path) in {("GET", PULL_PATH), ("POST", RESULT_PATH)}:
+            control = self.server.feedbot_control
+            if control is None or not control.device_allowed(self.headers.get("Authorization", "")):
+                return self.reply(401, "Feedbot 认证失败")
+            if path == PULL_PATH:
+                return self.server.media.respond(self, control.pull())
+            try:
+                accepted = control.complete(json.loads(self.server.media.body(self, 65536)))
+            except (ValueError, OSError, RecursionError):
+                return self.reply(400, "Feedbot 回执无效")
+            return self.reply(200 if accepted else 409, "OK" if accepted else "指令已结束")
         if path.startswith("/device/"):
             return self.server.media.device(self, path)
         address = self.headers.get("CF-Connecting-IP", self.client_address[0])[:64]
@@ -120,6 +137,23 @@ class Gateway(BaseHTTPRequestHandler):
             self.reply(429, "登录尝试过多，请稍后再试", ("Retry-After", "300"))
             return
 
+        if self.command == "GET" and path == STATE_PATH:
+            state = self.server.feedbot.state() if self.server.feedbot else {"online": False}
+            return self.server.media.respond(self, state)
+        if self.command == "POST" and path == CONTROL_PATH:
+            control = self.server.feedbot_control
+            if control is None:
+                return self.server.media.respond(self, {"error": "设备指令通道未配置"}, 503)
+            if self.headers.get("Origin", "").lower() != f"{proto}://{host}" or not control.operator_allowed(
+                self.headers.get("X-Feedbot-Operator", "")
+            ):
+                return self.server.media.respond(self, {"error": "操作密钥无效或请求来源不匹配"}, 403)
+            try:
+                command = validate_command(json.loads(self.server.media.body(self, 4096)))
+            except (ValueError, OSError, RecursionError):
+                return self.server.media.respond(self, {"error": "指令参数无效"}, 400)
+            status, data = control.submit(command)
+            return self.server.media.respond(self, data, status)
         if path.startswith("/media/"):
             if self.command == "POST" and self.headers.get("Origin", "").lower() != f"{proto}://{host}":
                 return self.reply(403, "请从监测页面发起操作")
@@ -176,8 +210,17 @@ def main():
     parser.add_argument("--login-file", type=Path, required=True)
     parser.add_argument("--data-dir", type=Path, default=Path("data"))
     parser.add_argument("--device-token-file", type=Path, default=Path("control.token"))
+    parser.add_argument("--feedbot-token-file", type=Path)
+    parser.add_argument("--feedbot-operator-file", type=Path)
     args = parser.parse_args()
+    if args.feedbot_operator_file and not args.feedbot_token_file:
+        parser.error("--feedbot-operator-file requires --feedbot-token-file")
+    device_token = args.feedbot_token_file.read_bytes().strip() if args.feedbot_token_file else None
     with ThreadingHTTPServer(("127.0.0.1", 18081), Gateway) as server:
+        server.feedbot = FeedbotStatus(device_token) if device_token is not None else None
+        server.feedbot_control = FeedbotControl(
+            device_token, args.feedbot_operator_file.read_bytes().strip(),
+        ) if args.feedbot_operator_file else None
         server.login = Login(args.login_file)
         server.media = Media(args.data_dir, args.device_token_file.read_bytes().strip())
         server.serve_forever()
