@@ -128,15 +128,6 @@ class Gateway(BaseHTTPRequestHandler):
             return self.reply(200 if accepted else 409, "OK" if accepted else "指令已结束")
         if path.startswith("/device/"):
             return self.server.media.device(self, path)
-        address = self.headers.get("CF-Connecting-IP", self.client_address[0])[:64]
-        login = self.server.login.status(address, self.headers.get("Authorization", ""))
-        if login == 401:
-            self.reply(401, "请输入用户名和密码", ("WWW-Authenticate", 'Basic realm="Fish Pond Dashboard"'))
-            return
-        if login == 429:
-            self.reply(429, "登录尝试过多，请稍后再试", ("Retry-After", "300"))
-            return
-
         if self.command == "GET" and path == STATE_PATH:
             state = self.server.feedbot.state() if self.server.feedbot else {"online": False}
             return self.server.media.respond(self, state)
@@ -205,7 +196,7 @@ class Gateway(BaseHTTPRequestHandler):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--login-file", type=Path, required=True)
+    parser.add_argument("--login-file", type=Path, required=False)
     parser.add_argument("--data-dir", type=Path, default=Path("data"))
     parser.add_argument("--device-token-file", type=Path, default=Path("control.token"))
     parser.add_argument("--feedbot-token-file", type=Path)
@@ -219,7 +210,6 @@ def main():
         server.feedbot_control = FeedbotControl(
             device_token, args.feedbot_operator_file.read_bytes().strip(),
         ) if args.feedbot_operator_file else None
-        server.login = Login(args.login_file)
         server.media = Media(args.data_dir, args.device_token_file.read_bytes().strip())
         server.serve_forever()
 
