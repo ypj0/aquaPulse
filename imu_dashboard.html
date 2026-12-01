@@ -867,14 +867,14 @@ function renderFeedbotMap(){
     const [x,y]=screen({x:dock.x,y:dock.y});
     context.save();
     context.beginPath();
-    context.arc(x,y,4*scale,0,Math.PI*2);
+    context.arc(x,y,2.2*scale,0,Math.PI*2);
     context.fillStyle='rgba(245,158,11,.22)';
     context.fill();
     context.strokeStyle='#f59e0b';
-    context.lineWidth=Math.max(1,scale/2);
+    context.lineWidth=Math.max(0.6,scale/4);
     context.stroke();
     context.fillStyle='#b45309';
-    context.font=`${Math.max(10,7*scale)}px sans-serif`;
+    context.font=`${Math.max(8,5*scale)}px sans-serif`;
     context.textAlign='center';
     context.textBaseline='middle';
     context.fillText('⚡',x,y);
