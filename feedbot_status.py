@@ -90,7 +90,7 @@ def project_diagnostics(data):
         channels[name] = state if state in CHANNEL_STATES else "unavailable"
     map_name = data.get("map_name")
     navigation = data.get("navigation")
-    return {
+    projected = {
         "navigation": navigation if navigation in NAVIGATION_STATES else None,
         "map_name": map_name[:80] if isinstance(map_name, str) else None,
         "diagnostics": data.get("diagnostics", True) is True,
@@ -100,6 +100,15 @@ def project_diagnostics(data):
         "local_plan": project_path(data.get("local_plan")),
         "health": channels,
     }
+    projected["scan"] = project_scan(data.get("scan"))
+    projected["battery"] = finite_number(data.get("battery"))
+    projected["charging"] = data.get("charging") is True
+    nav_error = data.get("nav_error")
+    projected["nav_error"] = nav_error[:200] if isinstance(nav_error, str) else None
+    for key in ("dock", "pre_dock", "docked_pose"):
+        value = data.get(key)
+        projected[key] = value if isinstance(value, (list, dict)) else None
+    return projected
 
 
 def project_navigation(data):
