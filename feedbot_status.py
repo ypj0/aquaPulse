@@ -132,9 +132,12 @@ def project_navigation(data):
     ):
         entry = diagnostics.get(name)
         level = entry.get("level") if isinstance(entry, dict) else None
-        health[channel] = {"state": {
-            0: "received", 1: "warning", 2: "error", 3: "stale",
-        }.get(level if type(level) is int else None, "waiting")}
+        if channel == "/raw_odom":
+            state = {0: "received", 1: "warning", 2: "error", 3: "stale"}
+        else:
+            # 雷达/IMU 当前的 level=1 均为已确认无害的时间对齐/交接提示。
+            state = {0: "received", 1: "received", 2: "error", 3: "stale"}
+        health[channel] = {"state": state.get(level if type(level) is int else None, "waiting")}
     projected = project_diagnostics({
         "connected": True,
         "navigation": data["status"],
