@@ -311,7 +311,7 @@ tbody tr:last-child :is(th,td) { border-bottom:0 }
     <div class="feedbot-map-wrap">
       <canvas id="feedbot-map-preview" aria-label="车机占用栅格地图预览" role="img" hidden></canvas>
       <p class="feedbot-map-empty" id="feedbot-map-empty">等待地图数据</p>
-      <div class="feedbot-map-hint">点击地图选择目标点</div>
+      <div class="feedbot-map-hint">点击地图选择目标点 · 蓝=全局路径 青=局部路径 绿=激光点 橙=预览路径</div>
     </div>
     <aside class="feedbot-side">
       <div class="feedbot-side-head"><h2 id="feedbot-heading">FeedBot投料车</h2><strong id="feedbot-link" class="badge" role="status">正在查询</strong></div>
@@ -801,9 +801,19 @@ function renderFeedbotMap(){
     context.lineWidth=1.4;
     context.stroke();
   };
-  drawPath(status?.plan,'#4f46e5');
+  drawPath(status?.plan,'#2563eb');
   drawPath(status?.local_plan,'#0891b2');
   drawPath(feedbotPreviewPath,'#c2410c');
+  const drawScan=(points,color)=>{
+    if(!points||!points.length)return;
+    context.fillStyle=color;
+    for(const point of points){
+      context.beginPath();
+      context.arc(...screen(point),1,0,Math.PI*2);
+      context.fill();
+    }
+  };
+  drawScan(status?.scan,'#16a34a');
   const drawPoint=(point,color)=>{
     if(!point)return;
     context.beginPath();

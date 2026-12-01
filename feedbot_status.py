@@ -58,6 +58,19 @@ def project_path(value):
                 points.append({"x": round(x, 3), "y": round(y, 3)})
     return points
 
+
+def project_scan(value):
+    if not isinstance(value, list):
+        return []
+    step = max(1, math.ceil(len(value) / 240))
+    points = []
+    for point in value[::step]:
+        if isinstance(point, dict):
+            x, y = finite_number(point.get("x")), finite_number(point.get("y"))
+            if x is not None and y is not None:
+                points.append({"x": round(x, 3), "y": round(y, 3)})
+    return points
+
 def project_diagnostics(data):
     if not isinstance(data, dict):
         raise ValueError("Invalid diagnostics")
@@ -125,6 +138,7 @@ def project_navigation(data):
     projected["battery"] = battery
     projected["charging"] = charge is not None and 0 < charge < 5
     projected["nav_error"] = nav_error[:200] if isinstance(nav_error, str) else None
+    projected["scan"] = project_scan(data.get("scan"))
     for key, value in (("dock", data.get("dock")), ("pre_dock", data.get("pre_dock")),
                        ("docked_pose", data.get("docked_pose"))):
         projected[key] = value if isinstance(value, (list, dict)) else None
