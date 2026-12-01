@@ -1,0 +1,12 @@
+[Unit]
+Description=EC20 LTE uplink for AquaPulse Feedbot
+After=network.target
+
+[Service]
+ExecStart=/usr/bin/quectel-CM -i wwan0 -4
+Restart=always
+RestartSec=15
+KillSignal=SIGINT
+
+[Install]
+WantedBy=multi-user.target

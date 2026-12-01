@@ -1,0 +1,14 @@
+[Unit]
+Description=Private uplink from RK3588 to the AquaPulse gateway
+After=network-online.target feedbot-lte.service
+Wants=network-online.target
+
+[Service]
+EnvironmentFile=/etc/aquapulse-feedbot/uplink
+ExecStart=/usr/bin/ssh -F /dev/null -NT -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/etc/aquapulse-feedbot/uplink.known_hosts -o IdentitiesOnly=yes -o ExitOnForwardFailure=yes -o ConnectTimeout=7 -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -i /etc/aquapulse-feedbot/uplink.key -L 127.0.0.1:18081:127.0.0.1:18081 ${AQUAPULSE_UPLINK}
+Restart=always
+RestartSec=5
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target

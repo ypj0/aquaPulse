@@ -1,0 +1,16 @@
+[Unit]
+Description=Publish Feedbot diagnostic status to AquaPulse
+After=network-online.target feedbot-lte.service feedbot-uplink.service
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 -u /opt/aquapulse-feedbot/feedbot_status.py --config /etc/aquapulse-feedbot/config.json
+Restart=always
+RestartSec=15
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

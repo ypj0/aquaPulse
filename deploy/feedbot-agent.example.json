@@ -1,6 +1,0 @@
-{
-  "dashboard": "https://stages-guest-zoloft-repository.trycloudflare.com",
-  "token_file": "/opt/feedbot-aquapulse/feedbot-status.token",
-  "navigation_token_file": "/opt/feedbot-aquapulse/navigation.token",
-  "controls": true
-}
