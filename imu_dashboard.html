@@ -864,7 +864,7 @@ function renderFeedbotMap(){
   const x=byId('feedbot-x').valueAsNumber,y=byId('feedbot-y').valueAsNumber;
   if(Number.isFinite(x)&&Number.isFinite(y)){
     context.beginPath();
-    context.arc(...screen({x,y}),1.6,0,Math.PI*2);
+    context.arc(...screen({x,y}),3.2,0,Math.PI*2);
     context.fillStyle='#dc2626';
     context.fill();
   }
