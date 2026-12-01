@@ -377,7 +377,7 @@ def run_agent(config):
         if result != last_result:
             print(result, flush=True)
             last_result = result
-        time.sleep(10)
+        time.sleep(3)
 
 
 def main():

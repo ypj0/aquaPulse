@@ -1016,7 +1016,7 @@ async function refreshFeedbot(){
     cell.textContent=feedbotChannelLabels[status?.health?.[cell.dataset.feedbotChannel]]||'—';
   }
 }
-setInterval(refreshFeedbot,5000);
+setInterval(refreshFeedbot,1500);
 document.addEventListener('visibilitychange',refreshFeedbot);
 window.addEventListener('hashchange',displayScreen);
 displayScreen();
