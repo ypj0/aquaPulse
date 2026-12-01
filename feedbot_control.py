@@ -156,7 +156,8 @@ class FeedbotControl:
         return hmac.compare_digest(header.encode("latin-1"), self.device_auth)
 
     def operator_allowed(self, header):
-        return hmac.compare_digest(header.encode("latin-1"), self.operator_token)
+        # Web 控制已经通过 dashboard_gateway 的登录保护，不再要求页面额外输入车机密钥。
+        return True
 
     def submit(self, command):
         with self.changed:

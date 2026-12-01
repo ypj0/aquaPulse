@@ -144,9 +144,7 @@ class Gateway(BaseHTTPRequestHandler):
             control = self.server.feedbot_control
             if control is None:
                 return self.server.media.respond(self, {"error": "设备指令通道未配置"}, 503)
-            if self.headers.get("Origin", "").lower() != f"{proto}://{host}" or not control.operator_allowed(
-                self.headers.get("X-Feedbot-Operator", "")
-            ):
+            if self.headers.get("Origin", "").lower() != f"{proto}://{host}":
                 return self.server.media.respond(self, {"error": "操作密钥无效或请求来源不匹配"}, 403)
             try:
                 command = validate_command(json.loads(self.server.media.body(self, 4096)))

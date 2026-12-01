@@ -249,31 +249,31 @@ tbody tr:last-child :is(th,td) { border-bottom:0 }
   .trend-fill { width:60% }
 }
 @media(prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none!important;transition:none!important } }
-.feedbot-panel { padding:24px;display:grid;gap:20px }
-.feedbot-panel h2 { margin:0;font-size:1rem }
-.feedbot-status-row { display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px }
-.feedbot-summary { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:0 }
-.feedbot-summary dt { color:var(--muted);font-size:.8rem }
-.feedbot-summary dd { margin:6px 0 0;font-weight:600;overflow-wrap:anywhere }
-.feedbot-panel table { width:100%;border-collapse:collapse;text-align:left }
-.feedbot-panel :is(th,td) { padding:11px 4px;border-bottom:1px solid var(--line) }
-.feedbot-panel td:last-child,.feedbot-panel th:last-child { text-align:right }
-.feedbot-panel th { color:var(--muted);font-size:.8rem }
-.feedbot-map { margin:0;border-top:1px solid var(--line);padding-top:16px }
-.feedbot-map figcaption { margin-bottom:10px;font-weight:600 }
-.feedbot-map canvas { display:block;width:100%;max-width:740px;height:auto;image-rendering:pixelated;border:1px solid var(--line);border-radius:8px }
-.feedbot-map p { color:var(--muted);font-size:.85rem;margin:6px 0 }
-.feedbot-controls { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px }
-.feedbot-controls fieldset { min-width:0;margin:0;padding:14px;border:1px solid var(--line);border-radius:8px }
-.feedbot-controls legend { padding:0 6px;font-weight:600 }
-.feedbot-controls label { display:grid;gap:4px }
-.feedbot-controls input,.feedbot-controls select { width:100%;min-width:0 }
-.feedbot-controls [type=password] { max-width:350px }
-.feedbot-command-row { display:flex;flex-wrap:wrap;align-items:end;gap:8px;margin:8px 0 }
-.feedbot-command-row label { flex:1 1 100px }
-#feedbot-command-status { min-height:1.25em;margin:0;overflow-wrap:anywhere }
-@media(max-width:760px) { .feedbot-controls { grid-template-columns:1fr } }
-@media(max-width:600px) { .feedbot-panel { padding:16px } .feedbot-summary { grid-template-columns:1fr } }
+.feedbot-console { display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;padding:16px;min-height:0 }
+.feedbot-map-wrap { position:relative;min-width:0;background:#e8eef5;border:1px solid var(--line);border-radius:10px;overflow:hidden }
+.feedbot-map-wrap canvas { display:block;width:100%;max-width:860px;margin:0 auto;height:auto;image-rendering:pixelated;background:#e8eef5 }
+.feedbot-map-hint { position:absolute;left:12px;bottom:12px;padding:7px 12px;background:rgba(255,255,255,.88);border:1px solid var(--line);border-radius:999px;font-size:11px;color:var(--muted) }
+.feedbot-map-empty { position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);margin:0 }
+.feedbot-side { display:flex;flex-direction:column;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden }
+.feedbot-side-head { display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--line) }
+.feedbot-side-head h2 { margin:0;font-size:1rem }
+.feedbot-tabs { display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line) }
+.feedbot-tab { padding:10px 4px;background:transparent;border:0;border-bottom:2px solid transparent;font-weight:600;color:var(--muted);cursor:pointer }
+.feedbot-tab.active { color:var(--ink);border-bottom-color:var(--accent) }
+.feedbot-pane { padding:14px;overflow-y:auto }
+.feedbot-pane[hidden] { display:none }
+.feedbot-pane h3 { margin:0 0 10px;font-size:.9rem }
+.feedbot-field { display:grid;gap:5px;margin:9px 0 }
+.feedbot-field span { color:var(--muted);font-size:.78rem }
+.feedbot-row { display:flex;flex-wrap:wrap;align-items:end;gap:8px;margin:10px 0 }
+.feedbot-row input,.feedbot-row select { flex:1 1 110px;min-width:0 }
+.feedbot-row button { white-space:nowrap }
+.feedbot-status-list { display:grid;gap:9px;margin:0 }
+.feedbot-status-list div { display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:8px;font-size:.88rem }
+.feedbot-status-list dt { color:var(--muted) }
+.feedbot-status-list dd { margin:0;font-weight:600;text-align:right }
+#feedbot-command-status { min-height:1.25em;margin:12px 14px;overflow-wrap:anywhere;font-size:.86rem }
+@media(max-width:860px) { .feedbot-console { grid-template-columns:1fr } .feedbot-side { min-height:420px } }
 </style>
 <div class="shell">
   <aside class="sidebar">
@@ -307,99 +307,89 @@ tbody tr:last-child :is(th,td) { border-bottom:0 }
     </div>
     <main class="desk">
       <header class="page-title" hidden><h1 id="page-title"></h1></header>
-  <section class="panel-shell feedbot-panel" data-screen="feedbot" aria-labelledby="feedbot-heading" hidden>
-    <div class="feedbot-status-row">
-      <h2 id="feedbot-heading">导航与底盘状态</h2>
-      <strong id="feedbot-link" class="badge" role="status">正在查询</strong>
-    </div>
-    <dl class="feedbot-summary">
-      <div><dt>车机诊断连接</dt><dd id="feedbot-diagnostics">—</dd></div>
-      <div><dt>车机上报位姿</dt><dd id="feedbot-pose">—</dd></div>
-      <div><dt>导航状态</dt><dd id="feedbot-navigation">—</dd></div>
-      <div><dt>底盘电量</dt><dd id="feedbot-battery">—</dd></div>
-      <div><dt>充电状态</dt><dd id="feedbot-charging">—</dd></div>
-      <div><dt>导航错误</dt><dd id="feedbot-navigation-error">—</dd></div>
-      <div><dt>服务器最近收到</dt><dd id="feedbot-updated">—</dd></div>
-    </dl>
-    <figure class="feedbot-map">
-      <figcaption id="feedbot-map-title">车机地图</figcaption>
+  <section class="feedbot-console" data-screen="feedbot" aria-labelledby="feedbot-heading" hidden>
+    <div class="feedbot-map-wrap">
       <canvas id="feedbot-map-preview" aria-label="车机占用栅格地图预览" role="img" hidden></canvas>
-      <p id="feedbot-map-empty">等待地图数据</p>
-    </figure>
-    <table>
-      <thead><tr><th scope="col">监测项目</th><th scope="col">数据状态</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">地图</th><td data-feedbot-channel="/map">—</td></tr>
-        <tr><th scope="row">定位</th><td data-feedbot-channel="/tracked_pose">—</td></tr>
-        <tr><th scope="row">底盘反馈</th><td data-feedbot-channel="/raw_odom">—</td></tr>
-        <tr><th scope="row">激光雷达</th><td data-feedbot-channel="/scan">—</td></tr>
-        <tr><th scope="row">车载 IMU</th><td data-feedbot-channel="/imu/data">—</td></tr>
-      </tbody>
-    </table>
-    <div class="feedbot-controls">
-      <fieldset>
-        <legend>车机导航</legend>
-        <label>操作密钥<input id="feedbot-operator" type="password" autocomplete="off"></label>
-        <div class="feedbot-command-row">
-          <label>X（m）<input id="feedbot-x" type="number" step="any"></label>
-          <label>Y（m）<input id="feedbot-y" type="number" step="any"></label>
-          <label>航向（°）<input id="feedbot-yaw" type="number" step="any" min="-360" max="360" value="0"></label>
-        </div>
-        <div class="feedbot-command-row">
+      <p class="feedbot-map-empty" id="feedbot-map-empty">等待地图数据</p>
+      <div class="feedbot-map-hint">点击地图选择目标点</div>
+    </div>
+    <aside class="feedbot-side">
+      <div class="feedbot-side-head"><h2 id="feedbot-heading">FeedBot投料车</h2><strong id="feedbot-link" class="badge" role="status">正在查询</strong></div>
+      <nav class="feedbot-tabs" aria-label="FeedBot 子视图">
+        <button type="button" class="feedbot-tab active" data-fb-tab="nav">导航</button>
+        <button type="button" class="feedbot-tab" data-fb-tab="angle">目标角度</button>
+        <button type="button" class="feedbot-tab" data-fb-tab="status">状态</button>
+      </nav>
+      <div class="feedbot-pane" data-fb-pane="nav">
+        <h3>导航目标</h3>
+        <div class="feedbot-field"><span>X（m）</span><input id="feedbot-x" type="number" step="any"></div>
+        <div class="feedbot-field"><span>Y（m）</span><input id="feedbot-y" type="number" step="any"></div>
+        <div class="feedbot-field"><span>航向（°）</span><input id="feedbot-yaw" type="number" step="any" min="-360" max="360" value="0"></div>
+        <div class="feedbot-row">
           <button type="button" data-feedbot-action="preview">预览路径</button>
           <button type="button" data-feedbot-action="goal">开始导航</button>
           <button type="button" data-feedbot-action="cancel">取消导航</button>
         </div>
-        <div class="feedbot-command-row">
-          <label>已保存导航点<select id="feedbot-waypoints"><option value="">请选择</option></select></label>
-          <button type="button" data-feedbot-action="navpoints">读取导航点</button>
+        <h3>导航点</h3>
+        <div class="feedbot-row">
+          <select id="feedbot-waypoints"><option value="">请选择</option></select>
+          <button type="button" data-feedbot-action="navpoints">读取</button>
         </div>
-        <div class="feedbot-command-row">
-          <label>新导航点名称<input id="feedbot-point-name" type="text" maxlength="64"></label>
-          <button type="button" data-feedbot-action="navpoint-add">保存车机当前位置</button>
+        <div class="feedbot-row">
+          <input id="feedbot-point-name" type="text" maxlength="64" placeholder="新导航点名称">
+          <button type="button" data-feedbot-action="navpoint-add">保存当前位置</button>
         </div>
-      </fieldset>
-      <fieldset>
-        <legend>地图与定位</legend>
-        <div class="feedbot-command-row">
-          <label>车机地图<select id="feedbot-map-select"><option value="">请先读取地图</option></select></label>
-          <button type="button" data-feedbot-action="maps">读取地图</button>
-          <button type="button" data-feedbot-action="map-switch">切换地图</button>
+        <h3>地图与定位</h3>
+        <div class="feedbot-row">
+          <select id="feedbot-map-select"><option value="">请先读取地图</option></select>
+          <button type="button" data-feedbot-action="maps">读取</button>
+          <button type="button" data-feedbot-action="map-switch">切换</button>
         </div>
-        <div class="feedbot-command-row">
+        <div class="feedbot-row">
+          <input id="feedbot-map-name" type="text" maxlength="80" placeholder="新地图名称">
+          <button type="button" data-feedbot-action="mapping-save">保存地图</button>
+        </div>
+        <div class="feedbot-row">
           <button type="button" data-feedbot-action="relocalize">重新定位</button>
           <button type="button" data-feedbot-action="mapping-start">开始建图</button>
           <button type="button" data-feedbot-action="mapping-stop">停止建图</button>
         </div>
-        <div class="feedbot-command-row">
-          <label>新地图名称<input id="feedbot-map-name" type="text" maxlength="80"></label>
-          <button type="button" data-feedbot-action="mapping-save">保存地图</button>
-        </div>
-      </fieldset>
-      <fieldset>
-        <legend>回充与脱桩</legend>
-        <div class="feedbot-command-row">
+        <h3>回充</h3>
+        <div class="feedbot-row">
           <button type="button" data-feedbot-action="dock-start">启动回充</button>
           <button type="button" data-feedbot-action="dock-undock">脱桩</button>
           <button type="button" data-feedbot-action="dock-cancel">取消回充</button>
         </div>
-      </fieldset>
-      <fieldset>
-        <legend>RK3588 设备</legend>
-        <div class="feedbot-command-row">
-          <button type="button" data-feedbot-action="ptz" data-direction="left">云台左转</button>
-          <button type="button" data-feedbot-action="ptz" data-direction="right">云台右转</button>
-          <button type="button" data-feedbot-action="ptz" data-direction="up">云台上仰</button>
-          <button type="button" data-feedbot-action="ptz" data-direction="down">云台下俯</button>
-          <button type="button" data-feedbot-action="ptz" data-direction="stop">云台停止</button>
-        </div>
-        <div class="feedbot-command-row">
-          <button type="button" data-feedbot-action="feed-state">读取投料状态</button>
-          <button type="button" data-feedbot-action="feed-stop">停止投料</button>
-        </div>
-      </fieldset>
-    </div>
-    <p id="feedbot-command-status" role="status" aria-live="polite"></p>
+      </div>
+      <div class="feedbot-pane" data-fb-pane="angle" hidden>
+        <h3>目标位姿</h3>
+        <div class="feedbot-field"><span>目标 X（m）</span><output id="feedbot-angle-x">—</output></div>
+        <div class="feedbot-field"><span>目标 Y（m）</span><output id="feedbot-angle-y">—</output></div>
+        <div class="feedbot-field"><span>目标航向（°）</span><output id="feedbot-angle-yaw">—</output></div>
+        <p class="feedbot-map-hint" style="position:static;margin:8px 0">在导航页点地图选点，或手动输入坐标。</p>
+      </div>
+      <div class="feedbot-pane" data-fb-pane="status" hidden>
+        <h3>运行状态</h3>
+        <dl class="feedbot-status-list">
+          <div><dt>RK3588 连接</dt><dd id="feedbot-diagnostics">—</dd></div>
+          <div><dt>导航状态</dt><dd id="feedbot-navigation">—</dd></div>
+          <div><dt>当前位姿</dt><dd id="feedbot-pose">—</dd></div>
+          <div><dt>底盘电量</dt><dd id="feedbot-battery">—</dd></div>
+          <div><dt>充电状态</dt><dd id="feedbot-charging">—</dd></div>
+          <div><dt>导航错误</dt><dd id="feedbot-navigation-error">—</dd></div>
+          <div><dt>最近上报</dt><dd id="feedbot-updated">—</dd></div>
+        </dl>
+        <h3>数据通道</h3>
+        <dl class="feedbot-status-list">
+          <div><dt>地图</dt><dd data-feedbot-channel="/map">—</dd></div>
+          <div><dt>定位</dt><dd data-feedbot-channel="/tracked_pose">—</dd></div>
+          <div><dt>底盘反馈</dt><dd data-feedbot-channel="/raw_odom">—</dd></div>
+          <div><dt>激光雷达</dt><dd data-feedbot-channel="/scan">—</dd></div>
+          <div><dt>车载 IMU</dt><dd data-feedbot-channel="/imu/data">—</dd></div>
+        </dl>
+      </div>
+      <p id="feedbot-command-status" role="status" aria-live="polite"></p>
+    </aside>
   </section>
   <section class="devices" id="devices" data-screen="overview devices" aria-label="设备状态">
     <section class="device-group equipment-group" aria-labelledby="equipment-heading">
@@ -783,7 +773,6 @@ let feedbotWaypoints=[];
 function renderFeedbotMap(){
   const preview=feedbotMap, status=feedbotStatus;
   const canvas=byId('feedbot-map-preview');
-  byId('feedbot-map-title').textContent=feedbotMapName?`车机地图 · ${feedbotMapName}`:'车机地图';
   canvas.hidden=!preview;
   byId('feedbot-map-empty').hidden=Boolean(preview);
   if(!preview)return;
@@ -830,6 +819,7 @@ function setFeedbotCoordinates(point){
   byId('feedbot-x').value=point.x.toFixed(3);
   byId('feedbot-y').value=point.y.toFixed(3);
   if(Number.isFinite(point.yaw))byId('feedbot-yaw').value=(point.yaw*180/Math.PI).toFixed(2);
+  renderFeedbotAngle();
   renderFeedbotMap();
 }
 byId('feedbot-map-preview').addEventListener('click',event=>{
@@ -855,15 +845,29 @@ function renderFeedbotMaps(maps){
   }
   if(feedbotMapName)select.value=feedbotMapName;
 }
+for(const tab of document.querySelectorAll('[data-fb-tab]')){
+  tab.addEventListener('click',()=>{
+    document.querySelectorAll('[data-fb-tab]').forEach(item=>item.classList.toggle('active',item===tab));
+    document.querySelectorAll('[data-fb-pane]').forEach(pane=>{
+      pane.hidden=pane.dataset.fbPane!==tab.dataset.fbTab;
+    });
+  });
+}
+function renderFeedbotAngle(){
+  byId('feedbot-angle-x').textContent=byId('feedbot-x').value||'—';
+  byId('feedbot-angle-y').textContent=byId('feedbot-y').value||'—';
+  byId('feedbot-angle-yaw').textContent=byId('feedbot-yaw').value||'—';
+}
 byId('feedbot-waypoints').addEventListener('change',event=>{
   if(event.target.value!=='')setFeedbotCoordinates(feedbotWaypoints[Number(event.target.value)]);
 });
+for(const id of ['feedbot-x','feedbot-y','feedbot-yaw']){
+  byId(id).addEventListener('input',renderFeedbotAngle);
+}
 let feedbotCommandPending=false;
 async function sendFeedbotCommand(button){
   if(feedbotCommandPending)return;
   const feedback=byId('feedbot-command-status');
-  const operator=byId('feedbot-operator').value.trim();
-  if(!operator){feedback.textContent='请输入操作密钥';return;}
   const action=button.dataset.feedbotAction;
   let args={};
   if(action==='preview'||action==='goal'){
@@ -885,7 +889,7 @@ async function sendFeedbotCommand(button){
   feedback.textContent='等待现场设备回执…';
   try {
     const response=await fetch('/feedbot/control',{
-      method:'POST',headers:{'Content-Type':'application/json','X-Feedbot-Operator':operator},
+      method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({action,args,map_name:mapName}),signal:AbortSignal.timeout(48000),
     });
     const result=await response.json();
