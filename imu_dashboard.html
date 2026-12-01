@@ -776,22 +776,31 @@ function renderFeedbotMap(){
   canvas.hidden=!preview;
   byId('feedbot-map-empty').hidden=Boolean(preview);
   if(!preview)return;
-  if(canvas.width!==preview.width)canvas.width=preview.width;
-  if(canvas.height!==preview.height)canvas.height=preview.height;
+  const displayWidth=canvas.clientWidth||Math.min(860,preview.width*4);
+  const dpr=window.devicePixelRatio||1;
+  const scale=Math.max(1,Math.ceil(displayWidth*dpr/preview.width));
+  canvas.width=preview.width*scale;
+  canvas.height=preview.height*scale;
   const context=canvas.getContext('2d');
   if(!context)return;
-  const image=context.createImageData(canvas.width,canvas.height);
+  const mapCanvas=document.createElement('canvas');
+  mapCanvas.width=preview.width;
+  mapCanvas.height=preview.height;
+  const mapContext=mapCanvas.getContext('2d');
+  const image=mapContext.createImageData(mapCanvas.width,mapCanvas.height);
   const packed=atob(preview.pixels), shades=[223,255,40,223];
-  for(let index=0;index<canvas.width*canvas.height;index++){
+  for(let index=0;index<mapCanvas.width*mapCanvas.height;index++){
     const shade=shades[(packed.charCodeAt(index>>2)>>((index&3)*2))&3];
     const offset=index*4;
     image.data[offset]=image.data[offset+1]=image.data[offset+2]=shade;
     image.data[offset+3]=255;
   }
-  context.putImageData(image,0,0);
+  mapContext.putImageData(image,0,0);
+  context.imageSmoothingEnabled=false;
+  context.drawImage(mapCanvas,0,0,canvas.width,canvas.height);
   if(!preview.bounds)return;
   const {left,top,step}=preview.bounds;
-  const screen=point=>[(point.x-left)/step,(top-point.y)/step];
+  const screen=point=>[(point.x-left)/step*scale,(top-point.y)/step*scale];
   const drawPath=(points,color,dash=[],width=1)=>{
     if(!points||points.length<2)return;
     context.save();
