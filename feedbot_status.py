@@ -272,15 +272,17 @@ def run_control_agent(origin, token, navigation_token_file):
             if time.monotonic() - checked_at >= 60:
                 sent_at = time.monotonic()
                 try:
-                    upstream.open(origin + STATE_PATH, timeout=3).close()
+                    with upstream.open(origin + STATE_PATH, timeout=3) as response:
+                        date = response.headers.get("Date")
                 except HTTPError as response:
                     with response:
-                        if response.code != 401 or not response.headers.get("Date"):
+                        if not response.headers.get("Date"):
                             raise
-                        gateway_epoch = parsedate_to_datetime(response.headers["Date"]).timestamp() + 1
-                        checked_at = sent_at
-                else:
+                        date = response.headers["Date"]
+                if not date:
                     raise ValueError("Cannot verify gateway clock")
+                gateway_epoch = parsedate_to_datetime(date).timestamp() + 1
+                checked_at = sent_at
             request = Request(origin + PULL_PATH, headers=authorization)
             with upstream.open(request, timeout=25) as response:
                 job = json.load(response)
