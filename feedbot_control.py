@@ -15,6 +15,7 @@ CONTROL_PATH = "/feedbot/control"
 PULL_PATH = "/feedbot/pull"
 RESULT_PATH = "/feedbot/result"
 RK_API = "http://127.0.0.1:8080/api/"
+UMOT_API = "http://127.0.0.1:8081/"
 CAR_API = "http://10.7.5.88:8098/api/"
 COMMANDS = {
     "navpoints": ("car", "GET", "navpoints"),
@@ -34,8 +35,9 @@ COMMANDS = {
     "mapping-stop": ("car", "POST", "mapping/stop"),
     "mapping-save": ("car", "POST", "mapping/save"),
     "ptz": ("rk", "POST", "command"),
-    "feed-state": ("rk", "GET", "feed"),
-    "feed-stop": ("rk", "POST", "feed"),
+    "feed-state": ("feed", "GET", "status"),
+    "feed-start": ("feed", "POST", "start"),
+    "feed-stop": ("feed", "POST", "stop"),
 }
 MAP_SCOPED = {"preview", "goal", "navpoint-add", "route-run", "map-switch"}
 REQUIRES_POSE = {"goal", "navpoint-add", "route-run"}
@@ -88,15 +90,15 @@ def validate_command(data):
         if direction not in ("left", "right", "up", "down", "stop"):
             raise ValueError("无效的云台方向")
         args = {"action": direction, "mode": "pulse", "hold_ms": 300}
-    elif action == "feed-stop":
-        args = {"enabled": False}
+    elif action in {"feed-start", "feed-stop"}:
+        args = {}
     else:
         args = {}
     return {"action": action, "map_name": map_name if action in MAP_SCOPED else None, "args": args}
 
 
-def request_json(opener, origin, route, method, token=None, data=None, timeout=5):
-    headers = {}
+def request_json(opener, origin, route, method, token=None, data=None, timeout=5, extra_headers=None):
+    headers = dict(extra_headers or {})
     if token is not None:
         headers["X-Test-Token"] = token
     body = None
@@ -137,6 +139,13 @@ def execute_control(opener, navigation_token, payload):
                 if action in REQUIRES_POSE and not state.get("pose"):
                     return 409, {"error": "车机当前没有定位，请先恢复车机定位"}
             return request_json(opener, CAR_API, route, method, navigation_token, args, timeout=29)
+        if target == "feed":
+            return request_json(
+                opener, UMOT_API, route, method,
+                data=args if method == "POST" else None,
+                timeout=5,
+                extra_headers={"Origin": "http://127.0.0.1:18081"},
+            )
         return request_json(opener, RK_API, route, method, data=args, timeout=5)
     except (OSError, ValueError):
         return 502, {"error": "未收到现场接口的有效回执，请核对车机状态"}

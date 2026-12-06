@@ -360,6 +360,13 @@ tbody tr:last-child :is(th,td) { border-bottom:0 }
           <button type="button" data-feedbot-action="dock-undock">脱桩</button>
           <button type="button" data-feedbot-action="dock-cancel">取消回充</button>
         </div>
+        <h3>投料联动</h3>
+        <div class="feedbot-row">
+          <button type="button" data-feedbot-action="feed-start">开始投料</button>
+          <button type="button" data-feedbot-action="feed-stop">停止投料</button>
+          <button type="button" data-feedbot-action="feed-state">刷新状态</button>
+        </div>
+        <p id="feedbot-feed-status" class="feedbot-map-hint" style="position:static;margin:8px 0">尚未读取投料状态</p>
       </div>
       <div class="feedbot-pane" data-fb-pane="angle" hidden>
         <h3>目标位姿</h3>
@@ -932,6 +939,13 @@ function renderFeedbotAngle(){
   byId('feedbot-angle-y').textContent=byId('feedbot-y').value||'—';
   byId('feedbot-angle-yaw').textContent=byId('feedbot-yaw').value||'—';
 }
+function renderFeedbotFeed(feed){
+  const status=byId('feedbot-feed-status');
+  if(!feed){status.textContent='尚未读取投料状态';return;}
+  const mode={idle:'待机',running:'投料中',stopping:'停止中',fault:'故障'}[feed.mode]||feed.mode||'未知';
+  const progress=['running','stopping'].includes(feed.mode)?` · 本轮 ${feed.step||0}/8`:'';
+  status.textContent=`${mode}${progress} · ${feed.message||''}`;
+}
 byId('feedbot-waypoints').addEventListener('change',event=>{
   if(event.target.value!=='')setFeedbotCoordinates(feedbotWaypoints[Number(event.target.value)]);
 });
@@ -975,9 +989,11 @@ async function sendFeedbotCommand(button){
       renderFeedbotMap();
     }
     if(action==='map-switch'||action==='maps')refreshFeedbot();
-    feedback.textContent=action==='feed-state'?(result.enabled?'正在投料':'投料已停')
+    if(['feed-state','feed-start','feed-stop'].includes(action))renderFeedbotFeed(result);
+    feedback.textContent=action==='feed-state'?(result.mode==='running'?'正在投料':'投料已停')
       :action==='preview'?`收到路径预览，共 ${result.length??feedbotPreviewPath.length} 点`
-      :action==='goal'?'车机已接收请求，等待导航状态更新':'已收到设备回执';
+      :action==='goal'?'车机已接收请求，等待导航状态更新'
+      :['feed-start','feed-stop'].includes(action)?(result.message||'投料指令已执行'):'已收到设备回执';
     refreshFeedbot();
   } catch(error) {
     feedback.textContent=error.name==='TimeoutError'?'请求超时，请查看现场状态后再操作':error.message;
@@ -1016,6 +1032,7 @@ async function refreshFeedbot(){
     ?status.battery+'%':'—';
   byId('feedbot-charging').textContent=status?.charging?'充电中':'未充电';
   byId('feedbot-navigation-error').textContent=status?.nav_error||'—';
+  renderFeedbotFeed(status?.feed);
   if((status?.map_name||null)!==feedbotMapName){
     feedbotPreviewPath=[];
     renderFeedbotWaypoints([]);

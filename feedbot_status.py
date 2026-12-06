@@ -34,6 +34,8 @@ INGRESS_PATH = "/feedbot/report"
 STATE_PATH = "/feedbot/state"
 MAX_REPORT_BYTES = 65536
 STALE_SECONDS = 30
+UMOT_URL = "http://127.0.0.1:8081"
+AUTO_FEED_SECONDS = 10.0
 
 
 def finite_number(value):
@@ -70,6 +72,23 @@ def project_scan(value):
             if x is not None and y is not None:
                 points.append({"x": round(x, 3), "y": round(y, 3)})
     return points
+
+
+def umot_request(opener, method, route):
+    request = Request(
+        UMOT_URL + route,
+        headers={"Origin": "http://127.0.0.1:18081"},
+        method=method,
+    )
+    try:
+        with opener.open(request, timeout=3) as response:
+            return response.status, json.load(response)
+    except HTTPError as error:
+        with error:
+            try:
+                return error.code, json.load(error)
+            except (OSError, ValueError):
+                return error.code, {"error": "UMOT 接口返回无效内容"}
 
 def project_diagnostics(data):
     if not isinstance(data, dict):
@@ -108,6 +127,8 @@ def project_diagnostics(data):
     for key in ("dock", "pre_dock", "docked_pose"):
         value = data.get(key)
         projected[key] = value if isinstance(value, (list, dict)) else None
+    feed = data.get("feed")
+    projected["feed"] = feed if isinstance(feed, dict) else None
     return projected
 
 
@@ -331,6 +352,9 @@ def run_agent(config):
     map_due = 0
     reported_map = None
     last_result = None
+    last_navigation = None
+    navigation_primed = False
+    auto_feed_stop_due = None
 
     def fetch(url, headers=None):
         with local.open(Request(url, headers=headers or {}), timeout=3) as response:
@@ -348,6 +372,38 @@ def run_agent(config):
                 data = project_diagnostics(fetch(DIAGNOSTICS_URL))
         except (OSError, ValueError):
             data = project_diagnostics({"diagnostics": False})
+        if navigation_token_file and data["connected"]:
+            navigation = data.get("navigation")
+            if (navigation_primed and navigation == "succeeded"
+                    and last_navigation != "succeeded"):
+                try:
+                    status, _ = umot_request(local, "POST", "/start")
+                    if status == 200:
+                        auto_feed_stop_due = time.monotonic() + AUTO_FEED_SECONDS
+                        print("auto feed started after navigation", flush=True)
+                except (OSError, ValueError) as error:
+                    print(f"auto feed start failed: {type(error).__name__}", flush=True)
+            if auto_feed_stop_due is not None and time.monotonic() >= auto_feed_stop_due:
+                try:
+                    umot_request(local, "POST", "/stop")
+                    print("auto feed stopped after 10s", flush=True)
+                except (OSError, ValueError) as error:
+                    print(f"auto feed stop failed: {type(error).__name__}", flush=True)
+                finally:
+                    auto_feed_stop_due = None
+            if navigation in ("aborted", "cancelled") and auto_feed_stop_due is not None:
+                try:
+                    umot_request(local, "POST", "/stop")
+                except (OSError, ValueError):
+                    pass
+                auto_feed_stop_due = None
+            try:
+                _, feed = umot_request(local, "GET", "/status")
+                data["feed"] = feed if isinstance(feed, dict) else None
+            except (OSError, ValueError):
+                data["feed"] = None
+            last_navigation = navigation
+            navigation_primed = True
         if navigation_token_file and data["connected"] and (
             data["map_name"] != reported_map or time.monotonic() >= map_due
         ):
