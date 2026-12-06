@@ -56,8 +56,12 @@ def project_path(value):
     for point in value[::step]:
         if isinstance(point, dict):
             x, y = finite_number(point.get("x")), finite_number(point.get("y"))
-            if x is not None and y is not None:
-                points.append({"x": round(x, 3), "y": round(y, 3)})
+        elif isinstance(point, (list, tuple)) and len(point) >= 2:
+            x, y = finite_number(point[0]), finite_number(point[1])
+        else:
+            continue
+        if x is not None and y is not None:
+            points.append({"x": round(x, 3), "y": round(y, 3)})
     return points
 
 
@@ -69,8 +73,12 @@ def project_scan(value):
     for point in value[::step]:
         if isinstance(point, dict):
             x, y = finite_number(point.get("x")), finite_number(point.get("y"))
-            if x is not None and y is not None:
-                points.append({"x": round(x, 3), "y": round(y, 3)})
+        elif isinstance(point, (list, tuple)) and len(point) >= 2:
+            x, y = finite_number(point[0]), finite_number(point[1])
+        else:
+            continue
+        if x is not None and y is not None:
+            points.append({"x": round(x, 3), "y": round(y, 3)})
     return points
 
 
