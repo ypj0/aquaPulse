@@ -16,6 +16,26 @@ outputs = Path('/sys/class/gpio')
 def gpio(n):
     return outputs / f'gpio{n}' / 'value'
 
+def ensure_gpio(n):
+    value = gpio(n)
+    created = False
+    if not value.exists():
+        try:
+            (outputs / 'export').write_text(str(n))
+        except OSError:
+            if not value.exists():
+                raise
+        for _ in range(50):
+            if value.exists():
+                break
+            time.sleep(.1)
+        if not value.exists():
+            raise RuntimeError(f'GPIO{n} 导出失败')
+        created = True
+    (outputs / f'gpio{n}' / 'direction').write_text('out')
+    if created:
+        value.write_text('0')
+
 def write(n, value):
     gpio(n).write_text(str(value))
     if gpio(n).read_text().strip() != str(value):
@@ -63,6 +83,8 @@ def start():
             with urlopen('http://127.0.0.1:8080/api/feed', timeout=2) as response:
                 if json.load(response)['enabled']:
                     return 409, {'error': '请先停止原下料页面上的任务'}
+            for n in (FAN, FEEDER, CW, CCW):
+                ensure_gpio(n)
             if any(gpio(n).read_text().strip() != '0' for n in (FAN, FEEDER, CW, CCW)):
                 return 409, {'error': '继电器未全部释放，未启动'}
             for n in (FAN, FEEDER):
@@ -155,6 +177,8 @@ class Handler(BaseHTTPRequestHandler):
         self.reply(404, {'error':'未知操作'})
 
 if __name__ == '__main__':
+    for gpio_number in (FAN, FEEDER, CW, CCW):
+        ensure_gpio(gpio_number)
     def terminate(*_):
         raise SystemExit()
     signal.signal(signal.SIGTERM, terminate)
