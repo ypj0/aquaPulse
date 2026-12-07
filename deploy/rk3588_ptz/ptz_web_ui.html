@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PTZ Control</title>
+  <style>
+    :root {
+      --bg: #ece3d0;
+      --panel: rgba(248, 244, 233, 0.92);
+      --ink: #23201a;
+      --accent: #c45a1d;
+      --accent-2: #2f7b68;
+      --line: rgba(35, 32, 26, 0.14);
+      --shadow: 0 20px 50px rgba(65, 44, 18, 0.18);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", "PingFang SC", "Noto Sans SC", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(196, 90, 29, 0.22), transparent 30%),
+        radial-gradient(circle at bottom right, rgba(47, 123, 104, 0.25), transparent 28%),
+        linear-gradient(135deg, #f3ead8, var(--bg));
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+    .shell {
+      width: min(960px, 100%);
+      background: var(--panel);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+      border-radius: 28px;
+      overflow: hidden;
+      backdrop-filter: blur(18px);
+    }
+    .header {
+      padding: 24px 28px 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    .header h1 {
+      margin: 0;
+      font-size: 30px;
+      letter-spacing: 0.04em;
+    }
+    .header p {
+      margin: 10px 0 0;
+      color: rgba(35, 32, 26, 0.72);
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 0;
+    }
+    .config, .control {
+      padding: 24px 28px 28px;
+    }
+    .config {
+      border-right: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.25);
+    }
+    .config-grid {
+      display: grid;
+      gap: 14px;
+    }
+    label {
+      display: grid;
+      gap: 6px;
+      font-size: 14px;
+      color: rgba(35, 32, 26, 0.86);
+    }
+    input, select, button {
+      font: inherit;
+    }
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.88);
+    }
+    .save {
+      margin-top: 8px;
+      border: 0;
+      background: var(--accent-2);
+      color: white;
+      padding: 12px 14px;
+      border-radius: 14px;
+      cursor: pointer;
+    }
+    .control {
+      display: grid;
+      gap: 18px;
+      align-content: start;
+    }
+    .pad {
+      justify-self: center;
+      width: min(340px, 100%);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+    .dir {
+      min-height: 84px;
+      border: 0;
+      border-radius: 22px;
+      background: linear-gradient(180deg, #fff7eb, #ead4b7);
+      color: var(--ink);
+      font-size: 24px;
+      cursor: pointer;
+      box-shadow: inset 0 -6px 0 rgba(0,0,0,0.08);
+    }
+    .dir:active {
+      transform: translateY(2px);
+      box-shadow: inset 0 -2px 0 rgba(0,0,0,0.08);
+    }
+    .stop {
+      background: linear-gradient(180deg, #e17344, #c44f1c);
+      color: white;
+      font-size: 18px;
+    }
+    .status {
+      border-radius: 18px;
+      padding: 16px;
+      background: rgba(35, 32, 26, 0.06);
+      border: 1px solid var(--line);
+      font-size: 14px;
+      white-space: pre-wrap;
+      min-height: 110px;
+    }
+    .vendor-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .vendor {
+      min-height: 52px;
+      border: 0;
+      border-radius: 16px;
+      background: linear-gradient(180deg, #d6e8e1, #b7d4ca);
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .feed-card {
+      display: grid;
+      gap: 10px;
+      padding: 16px;
+      border-radius: 18px;
+      background: rgba(255,255,255,0.45);
+      border: 1px solid var(--line);
+    }
+    .feed-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .feed-switch {
+      position: relative;
+      width: 78px;
+      height: 42px;
+      appearance: none;
+      background: #b9c3b0;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+    .feed-switch::after {
+      content: "";
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.16);
+      transition: transform 0.2s ease;
+    }
+    .feed-switch:checked {
+      background: var(--accent-2);
+    }
+    .feed-switch:checked::after {
+      transform: translateX(36px);
+    }
+    .hint {
+      font-size: 13px;
+      color: rgba(35, 32, 26, 0.7);
+    }
+    @media (max-width: 840px) {
+      .layout { grid-template-columns: 1fr; }
+      .config { border-right: 0; border-bottom: 1px solid var(--line); }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <section class="header">
+      <h1>PTZ Web Control</h1>
+      <p>For LPB3588 + RS485 PTZ. Press and hold to move, release to stop.</p>
+    </section>
+    <section class="layout">
+      <aside class="config">
+        <div class="config-grid">
+          <label>Serial Device
+            <input id="device" value="/dev/ttyS0">
+          </label>
+          <label>Protocol
+            <select id="protocol">
+              <option value="pelco-d">PELCO-D</option>
+              <option value="pelco-p">PELCO-P</option>
+            </select>
+          </label>
+          <label>Address
+            <input id="address" type="number" min="0" max="255" value="1">
+          </label>
+          <label>Baudrate
+            <select id="baudrate">
+              <option>1200</option>
+              <option>2400</option>
+              <option>4800</option>
+              <option selected>9600</option>
+            </select>
+          </label>
+          <label>Pan Speed
+            <input id="panSpeed" type="number" min="0" max="255" value="32">
+          </label>
+          <label>Tilt Speed
+            <input id="tiltSpeed" type="number" min="0" max="255" value="32">
+          </label>
+          <label>Pulse Hold (ms)
+            <input id="holdMs" type="number" min="50" max="5000" value="800">
+          </label>
+          <label>Auto Pan Hold (ms)
+            <input id="autoPanHoldMs" type="number" min="50" max="5000" value="1200">
+          </label>
+          <button class="save" id="saveBtn">Save Config</button>
+          <div class="hint">固定流程：左 1.2s -> 右 1.2s 回正 -> 右 1.2s -> 左 1.2s 回正，关闭联动时云台会先回正再停。</div>
+        </div>
+      </aside>
+      <section class="control">
+        <div class="feed-card">
+          <div class="feed-head">
+            <div>
+              <strong>联动启动</strong>
+              <div class="hint">打开后风机和电机同时启动，关闭后两者同时停止</div>
+            </div>
+            <input class="feed-switch" id="feedSwitch" type="checkbox" aria-label="Feed toggle">
+          </div>
+        </div>
+        <div class="pad">
+          <div></div>
+          <button class="dir" data-action="up">▲</button>
+          <div></div>
+          <button class="dir" data-action="left">◀</button>
+          <button class="dir stop" id="stopBtn">STOP</button>
+          <button class="dir" data-action="right">▶</button>
+          <div></div>
+          <button class="dir" data-action="down">▼</button>
+          <div></div>
+        </div>
+        <div class="vendor-actions">
+          <button class="vendor" data-vendor="self_test_off">关闭自检</button>
+          <button class="vendor" data-vendor="self_test_on">打开自检</button>
+          <button class="vendor" data-vendor="watch_guard_off">关闭看守位</button>
+          <button class="vendor" data-vendor="restore_default">恢复默认</button>
+        </div>
+        <div class="status" id="status">Waiting for command...</div>
+      </section>
+    </section>
+  </main>
+  <script>
+    const statusBox = document.getElementById("status");
+    const feedSwitch = document.getElementById("feedSwitch");
+    let feedPollTimer = null;
+    const configFields = {
+      device: document.getElementById("device"),
+      protocol: document.getElementById("protocol"),
+      address: document.getElementById("address"),
+      baudrate: document.getElementById("baudrate"),
+      pan_speed: document.getElementById("panSpeed"),
+      tilt_speed: document.getElementById("tiltSpeed"),
+      hold_ms: document.getElementById("holdMs"),
+      auto_pan_hold_ms: document.getElementById("autoPanHoldMs")
+    };
+
+    function showStatus(message, payload) {
+      const lines = [message];
+      if (payload) lines.push(JSON.stringify(payload, null, 2));
+      statusBox.textContent = lines.join("\n\n");
+    }
+
+    async function fetchConfig() {
+      const res = await fetch("/api/config");
+      const cfg = await res.json();
+      configFields.device.value = cfg.device;
+      configFields.protocol.value = cfg.protocol;
+      configFields.address.value = cfg.address;
+      configFields.baudrate.value = cfg.baudrate;
+      configFields.pan_speed.value = cfg.pan_speed;
+      configFields.tilt_speed.value = cfg.tilt_speed;
+      configFields.hold_ms.value = cfg.hold_ms;
+      configFields.auto_pan_hold_ms.value = cfg.auto_pan_hold_ms;
+    }
+
+    async function saveConfig() {
+      const payload = {
+        device: configFields.device.value,
+        protocol: configFields.protocol.value,
+        address: Number(configFields.address.value),
+        baudrate: Number(configFields.baudrate.value),
+        pan_speed: Number(configFields.pan_speed.value),
+        tilt_speed: Number(configFields.tilt_speed.value),
+        hold_ms: Number(configFields.hold_ms.value),
+        auto_pan_hold_ms: Number(configFields.auto_pan_hold_ms.value),
+        fan_relay_gpio: 39,
+        fan_relay_active_value: 1,
+        motor_relay_gpio: 40,
+        motor_relay_active_value: 1
+      };
+      const res = await fetch("/api/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      showStatus("Config updated", data);
+    }
+
+    async function sendCommand(action, mode) {
+      const res = await fetch("/api/command", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, mode })
+      });
+      const data = await res.json();
+      showStatus(`Command: ${action} (${mode})`, data);
+    }
+
+    async function fetchFeed() {
+      const res = await fetch("/api/feed");
+      const data = await res.json();
+      feedSwitch.checked = Boolean(data.enabled);
+      return data;
+    }
+
+    async function setFeed(enabled) {
+      const res = await fetch("/api/feed", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ enabled })
+      });
+      const data = await res.json();
+      feedSwitch.checked = Boolean(data.enabled);
+      showStatus(`Feed ${data.enabled ? "ON" : "OFF"}`, data);
+    }
+
+    function startFeedPolling() {
+      if (feedPollTimer) return;
+      feedPollTimer = setInterval(() => {
+        fetchFeed().catch(() => {});
+      }, 1000);
+    }
+
+    document.getElementById("saveBtn").addEventListener("click", saveConfig);
+    document.getElementById("stopBtn").addEventListener("click", () => sendCommand("stop", "release"));
+    feedSwitch.addEventListener("change", () => setFeed(feedSwitch.checked));
+    for (const btn of document.querySelectorAll("[data-vendor]")) {
+      btn.addEventListener("click", () => sendCommand(btn.dataset.vendor, "vendor"));
+    }
+
+    for (const btn of document.querySelectorAll("[data-action]")) {
+      const action = btn.dataset.action;
+      const down = () => sendCommand(action, "press");
+      const up = () => sendCommand(action, "release");
+      btn.addEventListener("mousedown", down);
+      btn.addEventListener("mouseup", up);
+      btn.addEventListener("mouseleave", up);
+      btn.addEventListener("touchstart", (e) => { e.preventDefault(); down(); }, { passive: false });
+      btn.addEventListener("touchend", (e) => { e.preventDefault(); up(); }, { passive: false });
+    }
+
+    Promise.all([fetchConfig(), fetchFeed()])
+      .then(() => startFeedPolling())
+      .catch((err) => showStatus("Failed to load config", { error: String(err) }));
+  </script>
+</body>
+</html>

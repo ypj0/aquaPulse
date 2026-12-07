@@ -1,0 +1,14 @@
+[Unit]
+Description=RK3588 PTZ Feed Control Service
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/root/rk3588_feed_nav_bundle
+ExecStart=/usr/bin/python3 /root/rk3588_feed_nav_bundle/ptz_control_app.py --host 0.0.0.0 --port 8080 --device /dev/ttyS0 --protocol pelco-d --address 1 --baudrate 9600 --fan-relay-gpio 39 --fan-relay-active-value 1 --motor-relay-gpio 40 --motor-relay-active-value 1 --auto-pan-hold-ms 1200
+Restart=always
+RestartSec=2
+User=root
+
+[Install]
+WantedBy=multi-user.target
