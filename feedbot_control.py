@@ -89,7 +89,7 @@ def validate_command(data):
         direction = args.get("action")
         if direction not in ("left", "right", "up", "down", "stop"):
             raise ValueError("无效的云台方向")
-        args = {"action": direction, "mode": "pulse", "hold_ms": 300}
+        args = {"action": direction, "mode": "pulse", "hold_ms": 1000}
     elif action in {"feed-start", "feed-stop"}:
         args = {}
     else:
