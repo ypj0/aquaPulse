@@ -19,7 +19,7 @@ from ptz_pelco_d import action_frame as pelco_d_action_frame, open_serial, pelco
 
 
 BASE_DIR = Path(__file__).resolve().parent
-UI_PATH = BASE_DIR / "ptz_web_ui.html"
+UI_PATH = BASE_DIR / "web" / "ptz_web_ui.html"
 VENDOR_PELCO_D_COMMANDS = {
     "self_test_off": (0x00, 0x03, 0x00, 0x69),
     "self_test_on": (0x00, 0x07, 0x00, 0x69),
