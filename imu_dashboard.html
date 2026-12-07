@@ -367,6 +367,14 @@ tbody tr:last-child :is(th,td) { border-bottom:0 }
           <button type="button" data-feedbot-action="feed-state">刷新状态</button>
         </div>
         <p id="feedbot-feed-status" class="feedbot-map-hint" style="position:static;margin:8px 0">尚未读取投料状态</p>
+        <h3>云台手动</h3>
+        <div class="feedbot-row">
+          <button type="button" data-feedbot-action="ptz" data-direction="up">云台上</button>
+          <button type="button" data-feedbot-action="ptz" data-direction="down">云台下</button>
+          <button type="button" data-feedbot-action="ptz" data-direction="left">云台左</button>
+          <button type="button" data-feedbot-action="ptz" data-direction="right">云台右</button>
+          <button type="button" data-feedbot-action="ptz" data-direction="stop">云台停止</button>
+        </div>
       </div>
       <div class="feedbot-pane" data-fb-pane="angle" hidden>
         <h3>目标位姿</h3>

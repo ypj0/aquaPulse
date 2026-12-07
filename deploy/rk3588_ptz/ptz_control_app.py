@@ -27,6 +27,7 @@ VENDOR_PELCO_D_COMMANDS = {
     "restore_default": (0x00, 0x07, 0x00, 0x7D),
 }
 MAX_AUTO_PAN_SPEED = 0x3F
+FAN_LEAD_SECONDS = 1.0
 
 
 def pelco_p_frame(address: int, command1: int, command2: int, data1: int, data2: int) -> bytes:
@@ -227,7 +228,7 @@ class AutoPanController:
             self._stop_requested.set()
             self._thread = None
         if thread is not None:
-            thread.join(timeout=5.0)
+            thread.join(timeout=8.0)
         self._ptz.release()
 
     def _run(self) -> None:
@@ -240,9 +241,8 @@ class AutoPanController:
             self._ptz.press_with_speed(action, MAX_AUTO_PAN_SPEED)
             time.sleep(hold_ms / 1000.0)
             self._ptz.release()
-            at_center = index in (1, 3)
             index = (index + 1) % len(sequence)
-            if at_center and self._stop_requested.is_set():
+            if index == 0 and self._stop_requested.is_set():
                 break
 
 
@@ -257,6 +257,7 @@ class FeedController:
         self._motor_writer = motor_writer
         self._auto_pan = auto_pan
         self._enabled = False
+        self._lock = threading.Lock()
 
     @property
     def enabled(self) -> bool:
@@ -264,15 +265,38 @@ class FeedController:
 
     def set_enabled(self, enabled: bool) -> bool:
         if enabled:
-            self._fan_writer(True)
-            self._motor_writer(True)
-            self._auto_pan.start()
-        else:
-            self._fan_writer(False)
-            self._motor_writer(False)
-            self._auto_pan.stop()
-        self._enabled = enabled
-        return self._enabled
+            with self._lock:
+                if self._enabled:
+                    return True
+                self._enabled = True
+            try:
+                self._fan_writer(True)
+                deadline = time.monotonic() + FAN_LEAD_SECONDS
+                while time.monotonic() < deadline:
+                    with self._lock:
+                        if not self._enabled:
+                            self._fan_writer(False)
+                            return False
+                    time.sleep(0.05)
+                with self._lock:
+                    if not self._enabled:
+                        self._fan_writer(False)
+                        return False
+                self._motor_writer(True)
+                self._auto_pan.start()
+                return True
+            except Exception:
+                with self._lock:
+                    self._enabled = False
+                self._fan_writer(False)
+                self._motor_writer(False)
+                raise
+        with self._lock:
+            self._enabled = False
+        self._fan_writer(False)
+        self._motor_writer(False)
+        self._auto_pan.stop()
+        return False
 
 
 class PTZRequestHandler(BaseHTTPRequestHandler):
