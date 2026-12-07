@@ -34,7 +34,7 @@ INGRESS_PATH = "/feedbot/report"
 STATE_PATH = "/feedbot/state"
 MAX_REPORT_BYTES = 65536
 STALE_SECONDS = 30
-UMOT_URL = "http://127.0.0.1:8081"
+FEED_URL = "http://127.0.0.1:8080/api/feed"
 AUTO_FEED_SECONDS = 10.0
 
 
@@ -82,12 +82,13 @@ def project_scan(value):
     return points
 
 
-def umot_request(opener, method, route):
-    request = Request(
-        UMOT_URL + route,
-        headers={"Origin": "http://127.0.0.1:18081"},
-        method=method,
-    )
+def feed_request(opener, method, enabled=None):
+    data = None
+    headers = {}
+    if method == "POST":
+        data = json.dumps({"enabled": bool(enabled)}).encode()
+        headers["Content-Type"] = "application/json"
+    request = Request(FEED_URL, headers=headers, data=data, method=method)
     try:
         with opener.open(request, timeout=3) as response:
             return response.status, json.load(response)
@@ -96,7 +97,20 @@ def umot_request(opener, method, route):
             try:
                 return error.code, json.load(error)
             except (OSError, ValueError):
-                return error.code, {"error": "UMOT 接口返回无效内容"}
+                return error.code, {"error": "投料接口返回无效内容"}
+
+
+def project_feed(value):
+    if not isinstance(value, dict):
+        return None
+    enabled = value.get("enabled") is True
+    return {
+        "mode": "running" if enabled else "idle",
+        "step": 0,
+        "cycles": 0,
+        "message": "投料联动运行中" if enabled else "待机",
+        "enabled": enabled,
+    }
 
 def project_diagnostics(data):
     if not isinstance(data, dict):
@@ -385,7 +399,7 @@ def run_agent(config):
             if (navigation_primed and navigation == "succeeded"
                     and last_navigation != "succeeded"):
                 try:
-                    status, _ = umot_request(local, "POST", "/start")
+                    status, _ = feed_request(local, "POST", True)
                     if status == 200:
                         auto_feed_stop_due = time.monotonic() + AUTO_FEED_SECONDS
                         print("auto feed started after navigation", flush=True)
@@ -393,7 +407,7 @@ def run_agent(config):
                     print(f"auto feed start failed: {type(error).__name__}", flush=True)
             if auto_feed_stop_due is not None and time.monotonic() >= auto_feed_stop_due:
                 try:
-                    umot_request(local, "POST", "/stop")
+                    feed_request(local, "POST", False)
                     print("auto feed stopped after 10s", flush=True)
                 except (OSError, ValueError) as error:
                     print(f"auto feed stop failed: {type(error).__name__}", flush=True)
@@ -401,13 +415,13 @@ def run_agent(config):
                     auto_feed_stop_due = None
             if navigation in ("aborted", "cancelled") and auto_feed_stop_due is not None:
                 try:
-                    umot_request(local, "POST", "/stop")
+                    feed_request(local, "POST", False)
                 except (OSError, ValueError):
                     pass
                 auto_feed_stop_due = None
             try:
-                _, feed = umot_request(local, "GET", "/status")
-                data["feed"] = feed if isinstance(feed, dict) else None
+                _, feed = feed_request(local, "GET")
+                data["feed"] = project_feed(feed)
             except (OSError, ValueError):
                 data["feed"] = None
             last_navigation = navigation

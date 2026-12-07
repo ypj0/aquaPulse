@@ -15,7 +15,7 @@ CONTROL_PATH = "/feedbot/control"
 PULL_PATH = "/feedbot/pull"
 RESULT_PATH = "/feedbot/result"
 RK_API = "http://127.0.0.1:8080/api/"
-UMOT_API = "http://127.0.0.1:8081/"
+FEED_API = "http://127.0.0.1:8080/"
 CAR_API = "http://10.7.5.88:8098/api/"
 COMMANDS = {
     "navpoints": ("car", "GET", "navpoints"),
@@ -35,9 +35,9 @@ COMMANDS = {
     "mapping-stop": ("car", "POST", "mapping/stop"),
     "mapping-save": ("car", "POST", "mapping/save"),
     "ptz": ("rk", "POST", "command"),
-    "feed-state": ("feed", "GET", "status"),
-    "feed-start": ("feed", "POST", "start"),
-    "feed-stop": ("feed", "POST", "stop"),
+    "feed-state": ("feed", "GET", "api/feed"),
+    "feed-start": ("feed", "POST", "api/feed"),
+    "feed-stop": ("feed", "POST", "api/feed"),
 }
 MAP_SCOPED = {"preview", "goal", "navpoint-add", "route-run", "map-switch"}
 REQUIRES_POSE = {"goal", "navpoint-add", "route-run"}
@@ -141,10 +141,9 @@ def execute_control(opener, navigation_token, payload):
             return request_json(opener, CAR_API, route, method, navigation_token, args, timeout=29)
         if target == "feed":
             return request_json(
-                opener, UMOT_API, route, method,
-                data=args if method == "POST" else None,
+                opener, FEED_API, route, method,
+                data={"enabled": action == "feed-start"} if method == "POST" else None,
                 timeout=5,
-                extra_headers={"Origin": "http://127.0.0.1:18081"},
             )
         return request_json(opener, RK_API, route, method, data=args, timeout=5)
     except (OSError, ValueError):
