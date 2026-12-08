@@ -193,6 +193,7 @@ def project_navigation(data):
     projected["battery"] = battery
     projected["charging"] = charge is not None and 0 < charge < 5
     projected["nav_error"] = nav_error[:200] if isinstance(nav_error, str) else None
+    projected["nav_done_at"] = data.get("nav_done_at")
     projected["scan"] = project_scan(data.get("scan"))
     for key, value in (("dock", data.get("dock")), ("pre_dock", data.get("pre_dock")),
                        ("docked_pose", data.get("docked_pose"))):
@@ -374,8 +375,8 @@ def run_agent(config):
     map_due = 0
     reported_map = None
     last_result = None
-    last_navigation = None
-    navigation_primed = False
+    nav_done_initialized = False
+    last_nav_done_at = None
     auto_feed_stop_due = None
 
     def fetch(url, headers=None):
@@ -396,8 +397,12 @@ def run_agent(config):
             data = project_diagnostics({"diagnostics": False})
         if navigation_token_file and data["connected"]:
             navigation = data.get("navigation")
-            if (navigation_primed and navigation == "succeeded"
-                    and last_navigation != "succeeded"):
+            done_at = data.get("nav_done_at")
+            if not nav_done_initialized:
+                last_nav_done_at = done_at
+                nav_done_initialized = True
+            elif (done_at is not None and done_at != last_nav_done_at
+                    and navigation == "succeeded"):
                 try:
                     status, _ = feed_request(local, "POST", True)
                     if status == 200:
@@ -405,6 +410,7 @@ def run_agent(config):
                         print("auto feed started after navigation", flush=True)
                 except (OSError, ValueError) as error:
                     print(f"auto feed start failed: {type(error).__name__}", flush=True)
+            last_nav_done_at = done_at
             if auto_feed_stop_due is not None and time.monotonic() >= auto_feed_stop_due:
                 try:
                     feed_request(local, "POST", False)
@@ -424,8 +430,6 @@ def run_agent(config):
                 data["feed"] = project_feed(feed)
             except (OSError, ValueError):
                 data["feed"] = None
-            last_navigation = navigation
-            navigation_primed = True
         if navigation_token_file and data["connected"] and (
             data["map_name"] != reported_map or time.monotonic() >= map_due
         ):
