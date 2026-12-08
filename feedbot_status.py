@@ -22,7 +22,7 @@ DIAGNOSTICS_URL = "http://127.0.0.1:8091/api/state"
 NAVIGATION_URL = "http://10.7.5.88:8098/api/"
 NAVIGATION_STATES = (
     "idle", "navigating", "previewing", "undocking", "docking_nav", "docking",
-    "charging", "succeeded", "aborted", "cancelled",
+    "charging", "feeding", "succeeded", "aborted", "cancelled",
 )
 CHANNEL_STATES = (
     "received", "event", "stale", "waiting", "unavailable", "disconnected", "warning", "error",
@@ -401,8 +401,7 @@ def run_agent(config):
             if not nav_done_initialized:
                 last_nav_done_at = done_at
                 nav_done_initialized = True
-            elif (done_at is not None and done_at != last_nav_done_at
-                    and navigation == "succeeded"):
+            elif done_at is not None and done_at != last_nav_done_at:
                 try:
                     status, _ = feed_request(local, "POST", True)
                     if status == 200:
